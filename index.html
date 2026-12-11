@@ -32,14 +32,49 @@
     gap: 7px;
   }
 
-  /* Fila superior compacta con relación 16:9 real */
-  .choices-row {
+  /* Barra superior con flechas para recorrer toda la playlist */
+  .selector-bar {
     width: 100%;
-    max-width: 270px;
+    max-width: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .page-btn {
+    background: #ffffff;
+    border: 1.5px solid #cbe4f0;
+    color: #334155;
+    width: 20px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    flex-shrink: 0;
+  }
+
+  .page-btn:hover {
+    background: #f0f9ff;
+    border-color: #89c4de;
+  }
+
+  .page-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .choices-row {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
-    padding: 0 4px;
   }
 
   .choice-card {
@@ -87,7 +122,7 @@
     position: absolute;
     top: 2px;
     left: 2px;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.9);
     color: #334155;
     font-size: 7.5px;
     font-weight: 800;
@@ -288,27 +323,33 @@
 <body>
 
 <div class="widget-container">
-  <div class="choices-row" id="choices-row">
-    <button type="button" class="choice-card active" data-slot="0">
-      <div class="thumb-box">
-        <span class="track-badge">#1</span>
-        <img id="thumb-0" src="" alt="Video 1">
-      </div>
-    </button>
+  <div class="selector-bar">
+    <button type="button" class="page-btn" id="prev-page" title="Videos anteriores">‹</button>
 
-    <button type="button" class="choice-card" data-slot="1">
-      <div class="thumb-box">
-        <span class="track-badge">#2</span>
-        <img id="thumb-1" src="" alt="Video 2">
-      </div>
-    </button>
+    <div class="choices-row" id="choices-row">
+      <button type="button" class="choice-card" data-slot="0">
+        <div class="thumb-box">
+          <span class="track-badge" id="badge-0">#1</span>
+          <img id="thumb-0" src="" alt="Video 1">
+        </div>
+      </button>
 
-    <button type="button" class="choice-card" data-slot="2">
-      <div class="thumb-box">
-        <span class="track-badge">#3</span>
-        <img id="thumb-2" src="" alt="Video 3">
-      </div>
-    </button>
+      <button type="button" class="choice-card" data-slot="1">
+        <div class="thumb-box">
+          <span class="track-badge" id="badge-1">#2</span>
+          <img id="thumb-1" src="" alt="Video 2">
+        </div>
+      </button>
+
+      <button type="button" class="choice-card" data-slot="2">
+        <div class="thumb-box">
+          <span class="track-badge" id="badge-2">#3</span>
+          <img id="thumb-2" src="" alt="Video 3">
+        </div>
+      </button>
+    </div>
+
+    <button type="button" class="page-btn" id="next-page" title="Más videos">›</button>
   </div>
 
   <div class="choose-text">I choose you!♡</div>
@@ -348,8 +389,12 @@
 <script>
   const PLAYLIST_ID = 'PLPM5oRYPcs00';
   const cards = Array.from(document.querySelectorAll('.choice-card'));
+  const prevPageBtn = document.getElementById('prev-page');
+  const nextPageBtn = document.getElementById('next-page');
+
   let player;
   let playlistIds = [];
+  let pageStart = 0;
   let cleanMode = false;
 
   function onYouTubeIframeAPIReady() {
@@ -373,42 +418,71 @@
   }
 
   function onPlayerReady() {
-    syncPlaylistCards();
+    loadPlaylistAndRender();
     updateTrackInfo();
   }
 
-  function syncPlaylistCards() {
-    if (!player || !player.getPlaylist) return;
-    const list = player.getPlaylist();
-    if (Array.isArray(list) && list.length > 0) {
-      playlistIds = list;
-      cards.forEach((card, i) => {
-        const vid = playlistIds[i];
-        const img = document.getElementById('thumb-' + i);
-        if (vid && img) {
-          img.src = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
-          card.style.display = 'flex';
-        } else {
-          card.style.display = 'none';
-        }
-      });
+  function loadPlaylistAndRender(followPlaying = true) {
+    if (player && player.getPlaylist) {
+      const list = player.getPlaylist();
+      if (Array.isArray(list) && list.length > 0) {
+        playlistIds = list;
+      }
     }
-    highlightCurrentCard();
+
+    if (followPlaying && player && player.getPlaylistIndex) {
+      const activeIdx = player.getPlaylistIndex();
+      if (typeof activeIdx === 'number' && activeIdx >= 0) {
+        const maxStart = Math.max(0, playlistIds.length - 3);
+        pageStart = Math.min(maxStart, Math.floor(activeIdx / 3) * 3);
+      }
+    }
+
+    renderCards();
   }
 
-  function highlightCurrentCard() {
-    if (!player || !player.getPlaylistIndex) return;
-    const activeIdx = player.getPlaylistIndex();
-    cards.forEach((card, i) => {
-      card.classList.toggle('active', i === activeIdx);
+  function renderCards() {
+    const activeIdx = (player && player.getPlaylistIndex) ? player.getPlaylistIndex() : 0;
+    const maxStart = Math.max(0, playlistIds.length - 3);
+
+    prevPageBtn.disabled = pageStart <= 0;
+    nextPageBtn.disabled = pageStart >= maxStart || playlistIds.length <= 3;
+
+    cards.forEach((card, slot) => {
+      const playlistIndex = pageStart + slot;
+      const vid = playlistIds[playlistIndex];
+      const img = document.getElementById('thumb-' + slot);
+      const badge = document.getElementById('badge-' + slot);
+
+      if (vid && img && badge) {
+        card.dataset.playlistIndex = playlistIndex;
+        badge.textContent = '#' + (playlistIndex + 1);
+        img.src = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+        card.classList.toggle('active', playlistIndex === activeIdx);
+        card.style.display = 'flex';
+      } else {
+        card.style.display = 'none';
+      }
     });
   }
 
-  cards.forEach((card, index) => {
+  prevPageBtn.addEventListener('click', () => {
+    pageStart = Math.max(0, pageStart - 3);
+    renderCards();
+  });
+
+  nextPageBtn.addEventListener('click', () => {
+    const maxStart = Math.max(0, playlistIds.length - 3);
+    pageStart = Math.min(maxStart, pageStart + 3);
+    renderCards();
+  });
+
+  cards.forEach((card) => {
     card.addEventListener('click', () => {
-      if (player && player.playVideoAt) {
-        player.playVideoAt(index);
-        cards.forEach((c, i) => c.classList.toggle('active', i === index));
+      const targetIdx = Number(card.dataset.playlistIndex);
+      if (!Number.isNaN(targetIdx) && player && player.playVideoAt) {
+        player.playVideoAt(targetIdx);
+        renderCards();
       }
     });
   });
@@ -417,21 +491,18 @@
     const statusText = document.getElementById('status-text');
     const discIcon = document.getElementById('disc-icon');
 
-    if (playlistIds.length === 0) {
-      syncPlaylistCards();
-    }
-
     if (event.data === YT.PlayerState.PLAYING) {
       statusText.textContent = 'Now Playing ▶';
       discIcon.classList.add('playing');
       updateTrackInfo();
-      highlightCurrentCard();
+      loadPlaylistAndRender(true);
     } else if (event.data === YT.PlayerState.PAUSED) {
       statusText.textContent = 'Paused ❚❚';
       discIcon.classList.remove('playing');
+      renderCards();
     } else if (event.data === YT.PlayerState.CUED) {
       updateTrackInfo();
-      highlightCurrentCard();
+      loadPlaylistAndRender(true);
     }
   }
 
