@@ -1,2 +1,2 @@
 # ipod
-Notion ipod
+ipod
