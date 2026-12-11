@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>iPod Nano YouTube Player</title>
+<title>iPod Playlist Selector</title>
 <style>
   * {
     box-sizing: border-box;
@@ -14,19 +14,99 @@
 
   html, body {
     width: 100%;
-    height: 100%;
+    min-height: 100%;
     background: transparent;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 6px;
   }
 
+  .widget-container {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Fila superior de cuadros con los videos en el orden de la playlist */
+  .choices-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .choice-card {
+    background: #ffffff;
+    border: 2px solid #cbe4f0;
+    border-radius: 12px;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+  }
+
+  .choice-card:hover {
+    transform: translateY(-2px);
+    border-color: #89c4de;
+  }
+
+  .choice-card.active {
+    border-color: #56a8cc;
+    box-shadow: 0 0 0 2px rgba(137, 196, 222, 0.35);
+    background: #f4fbfe;
+  }
+
+  .thumb-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #e0f2fe;
+    position: relative;
+  }
+
+  .thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .track-badge {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #334155;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .choose-text {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+  }
+
+  /* Contenedor principal del iPod */
   .ipod-wrapper {
     position: relative;
     width: 100%;
-    max-width: 520px;
     aspect-ratio: 695 / 318;
     border-radius: 7.5% / 16.5%;
     overflow: hidden;
@@ -126,8 +206,8 @@
   }
 
   .disc-icon {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, #bae6fd, #7dd3fc);
     border: 3px solid #ffffff;
@@ -146,8 +226,8 @@
 
   .disc-icon::after {
     content: "";
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     background: #ffffff;
   }
@@ -170,7 +250,7 @@
   }
 
   .song-title {
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 600;
     color: #1e293b;
     display: inline-block;
@@ -197,78 +277,79 @@
     background: rgba(255, 255, 255, 0.25);
   }
 
-  .hs-menu {
-    top: 16%;
-    left: 71%;
-    width: 13%;
-    height: 18%;
-  }
-
-  .hs-prev {
-    top: 41%;
-    left: 60.5%;
-    width: 10%;
-    height: 20%;
-  }
-
-  .hs-next {
-    top: 41%;
-    left: 84.5%;
-    width: 10%;
-    height: 20%;
-  }
-
-  .hs-play {
-    top: 67%;
-    left: 71%;
-    width: 13%;
-    height: 18%;
-  }
-
-  .hs-center {
-    top: 37%;
-    left: 71.3%;
-    width: 12.2%;
-    height: 26.8%;
-  }
+  .hs-menu   { top: 16%; left: 71%;   width: 13%;   height: 18%; }
+  .hs-prev   { top: 41%; left: 60.5%; width: 10%;   height: 20%; }
+  .hs-next   { top: 41%; left: 84.5%; width: 10%;   height: 20%; }
+  .hs-play   { top: 67%; left: 71%;   width: 13%;   height: 18%; }
+  .hs-center { top: 37%; left: 71.3%; width: 12.2%; height: 26.8%; }
 </style>
 </head>
 <body>
 
-<div class="ipod-wrapper">
-  <img src="ipod.png" alt="iPod Nano" class="ipod-bg">
+<div class="widget-container">
+  <!-- 3 cuadros cargados automáticamente en el orden de tu playlist -->
+  <div class="choices-row" id="choices-row">
+    <button type="button" class="choice-card active" data-slot="0">
+      <div class="thumb-box">
+        <span class="track-badge">#1</span>
+        <img id="thumb-0" src="" alt="Video 1">
+      </div>
+    </button>
 
-  <div class="screen-overlay">
-    <div class="status-bar">
-      <span id="status-text">iPod ▶</span>
-      <div class="battery"><div class="battery-fill"></div></div>
-    </div>
+    <button type="button" class="choice-card" data-slot="1">
+      <div class="thumb-box">
+        <span class="track-badge">#2</span>
+        <img id="thumb-1" src="" alt="Video 2">
+      </div>
+    </button>
 
-    <div class="video-area">
-      <div id="yt-player"></div>
-      <div class="clean-mode-overlay" id="clean-overlay">
-        <div class="disc-icon" id="disc-icon"></div>
-        <div style="font-size: 9.5px; font-weight: 700; color: #334155;">Reproduciendo Playlist</div>
-        <div style="font-size: 8.5px; color: #64748b; margin-top: 2px;">Pulsa MENU para ver video</div>
+    <button type="button" class="choice-card" data-slot="2">
+      <div class="thumb-box">
+        <span class="track-badge">#3</span>
+        <img id="thumb-2" src="" alt="Video 3">
+      </div>
+    </button>
+  </div>
+
+  <div class="choose-text">I choose you!♡</div>
+
+  <div class="ipod-wrapper">
+    <img src="ipod.png" alt="iPod Nano" class="ipod-bg">
+
+    <div class="screen-overlay">
+      <div class="status-bar">
+        <span id="status-text">iPod ▶</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+
+      <div class="video-area">
+        <div id="yt-player"></div>
+        <div class="clean-mode-overlay" id="clean-overlay">
+          <div class="disc-icon" id="disc-icon"></div>
+          <div style="font-size: 9.5px; font-weight: 700; color: #334155;">Reproduciendo Playlist</div>
+          <div style="font-size: 8.5px; color: #64748b; margin-top: 2px;">Pulsa MENU para ver video</div>
+        </div>
+      </div>
+
+      <div class="now-playing-bar">
+        <span class="song-title" id="song-title">Cargando playlist...</span>
       </div>
     </div>
 
-    <div class="now-playing-bar">
-      <span class="song-title" id="song-title">Cargando playlist de YouTube...</span>
-    </div>
+    <button class="hotspot hs-menu" id="btn-menu" title="MENU"></button>
+    <button class="hotspot hs-prev" id="btn-prev" title="Anterior"></button>
+    <button class="hotspot hs-next" id="btn-next" title="Siguiente"></button>
+    <button class="hotspot hs-play" id="btn-play" title="Play / Pause"></button>
+    <button class="hotspot hs-center" id="btn-center" title="Play / Pause"></button>
   </div>
-
-  <button class="hotspot hs-menu" id="btn-menu" title="MENU"></button>
-  <button class="hotspot hs-prev" id="btn-prev" title="Anterior"></button>
-  <button class="hotspot hs-next" id="btn-next" title="Siguiente"></button>
-  <button class="hotspot hs-play" id="btn-play" title="Play / Pause"></button>
-  <button class="hotspot hs-center" id="btn-center" title="Play / Pause"></button>
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
   const PLAYLIST_ID = 'PLPM5oRYPcs00';
+  const cards = Array.from(document.querySelectorAll('.choice-card'));
   let player;
+  let playlistIds = [];
   let cleanMode = false;
 
   function onYouTubeIframeAPIReady() {
@@ -285,23 +366,72 @@
         iv_load_policy: 3
       },
       events: {
-        'onReady': updateTrackInfo,
+        'onReady': onPlayerReady,
         'onStateChange': onPlayerStateChange
       }
     });
   }
 
+  function onPlayerReady() {
+    syncPlaylistCards();
+    updateTrackInfo();
+  }
+
+  function syncPlaylistCards() {
+    if (!player || !player.getPlaylist) return;
+    const list = player.getPlaylist();
+    if (Array.isArray(list) && list.length > 0) {
+      playlistIds = list;
+      cards.forEach((card, i) => {
+        const vid = playlistIds[i];
+        const img = document.getElementById('thumb-' + i);
+        if (vid && img) {
+          img.src = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+    highlightCurrentCard();
+  }
+
+  function highlightCurrentCard() {
+    if (!player || !player.getPlaylistIndex) return;
+    const activeIdx = player.getPlaylistIndex();
+    cards.forEach((card, i) => {
+      card.classList.toggle('active', i === activeIdx);
+    });
+  }
+
+  cards.forEach((card, index) => {
+    card.addEventListener('click', () => {
+      if (player && player.playVideoAt) {
+        player.playVideoAt(index);
+        cards.forEach((c, i) => c.classList.toggle('active', i === index));
+      }
+    });
+  });
+
   function onPlayerStateChange(event) {
     const statusText = document.getElementById('status-text');
     const discIcon = document.getElementById('disc-icon');
+
+    if (playlistIds.length === 0) {
+      syncPlaylistCards();
+    }
 
     if (event.data === YT.PlayerState.PLAYING) {
       statusText.textContent = 'Now Playing ▶';
       discIcon.classList.add('playing');
       updateTrackInfo();
+      highlightCurrentCard();
     } else if (event.data === YT.PlayerState.PAUSED) {
       statusText.textContent = 'Paused ❚❚';
       discIcon.classList.remove('playing');
+    } else if (event.data === YT.PlayerState.CUED) {
+      updateTrackInfo();
+      highlightCurrentCard();
     }
   }
 
